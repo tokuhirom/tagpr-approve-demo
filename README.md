@@ -42,6 +42,15 @@ GitHub の画面で以下を設定する。
    - **Reject** した場合はタグは作られない
    - `FAIL_RELEASE_TEST=1` の場合は `test-release` が失敗し、`apply` はスキップされる
 
+### スクリーンショット
+
+| 1. `apply` が承認待ち | 2. `release` を承認 | 3. タグと Release が作成される |
+|---|---|---|
+| <img src="docs/images/01-waiting.jpg" width="260" alt="apply ジョブが release environment の承認待ちになっている"> | <img src="docs/images/02-approve.jpg" width="260" alt="Review pending deployments ダイアログで release を選択"> | <img src="docs/images/03-release.jpg" width="260" alt="v0.0.1 の GitHub Release がマージコミット ef102ef に作成された"> |
+
+`plan` → `test-release` が成功したあと `apply` が *Waiting* になり、
+**Review deployments** で承認すると、マージコミット (`ef102ef`) に `v0.0.1` のタグと GitHub Release が作成された。
+
 ## 注意
 
 - `GITHUB_TOKEN` で作ったタグは他のワークフローを起動しない。デモでは `apply` ジョブ内で結果を表示するだけ
