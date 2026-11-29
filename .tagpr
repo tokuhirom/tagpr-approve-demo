@@ -1,0 +1,10 @@
+# config file for the tagpr in git config format
+# The tagpr generates the initial configuration, which you can rewrite to suit your environment.
+# CONFIGURATIONS:
+#   tagpr.releaseBranch
+#   tagpr.versionFile
+#   tagpr.vPrefix
+[tagpr]
+	vPrefix = true
+	releaseBranch = main
+	versionFile = VERSION

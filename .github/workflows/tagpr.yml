@@ -1,0 +1,83 @@
+name: tagpr
+on:
+  push:
+    branches:
+    - main
+  workflow_dispatch:
+
+# 承認待ちの run を維持し、後続の main への push は 1 つの pending run にまとめる。
+# plan/apply レイアウトでは必須。
+concurrency:
+  group: tagpr-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: read
+
+jobs:
+  # リリース PR の作成・更新。マージ済みリリース PR を検出したらタグは打たずに plan JSON を出力する
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      plan: ${{ steps.plan.outputs.plan }}
+    steps:
+    - uses: actions/checkout@v6
+      with:
+        persist-credentials: false
+    - id: plan
+      uses: Songmu/tagpr@v1
+      with:
+        mode: plan
+      env:
+        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    - name: Show plan
+      if: steps.plan.outputs.plan != ''
+      env:
+        PLAN: ${{ steps.plan.outputs.plan }}
+      run: echo "$PLAN" | jq .
+
+  # マージされたリリースコミットそのもの (plan.commit_sha) をテストする
+  test-release:
+    needs: plan
+    if: needs.plan.outputs.plan != ''
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+    - uses: actions/checkout@v6
+      with:
+        ref: ${{ fromJSON(needs.plan.outputs.plan).commit_sha }}
+        persist-credentials: false
+    - run: ./test.sh
+      env:
+        FAIL_RELEASE_TEST: ${{ vars.FAIL_RELEASE_TEST }}
+
+  # protected environment "release" の承認後にタグ付け・GitHub Release 作成
+  apply:
+    needs:
+    - plan
+    - test-release
+    if: needs.plan.outputs.plan != '' && needs.test-release.result == 'success'
+    runs-on: ubuntu-latest
+    environment: release
+    permissions:
+      contents: write
+      pull-requests: read
+    steps:
+    - uses: actions/checkout@v6
+      with:
+        ref: ${{ fromJSON(needs.plan.outputs.plan).commit_sha }}
+        persist-credentials: false
+    - id: apply
+      uses: Songmu/tagpr@v1
+      with:
+        mode: apply
+        plan: ${{ needs.plan.outputs.plan }}
+      env:
+        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    - name: Show result
+      run: |
+        echo "tag=${{ steps.apply.outputs.tag }}"
+        echo "base_tag=${{ steps.apply.outputs.base_tag }}"
