@@ -13,11 +13,34 @@
 
 ## セットアップ
 
+GitHub の画面で以下を設定する。
+
 1. **Settings → Actions → General → Workflow permissions** で
-   *Allow GitHub Actions to create and approve pull requests* を有効にする
-2. **Settings → Environments** で `release` を作成し、*Required reviewers* に自分を追加する
-   - 個人リポジトリでは「Prevent self-review」をオフにしておかないと自分で承認できない
-3. (任意) テスト失敗時の挙動を見たい場合は Repository variables に `FAIL_RELEASE_TEST=1` を設定する
+   *Allow GitHub Actions to create and approve pull requests* にチェックを入れて保存する
+   - これを忘れると `plan` ジョブが
+     `403 GitHub Actions is not permitted to create or approve pull requests.` で失敗する
+2. **Settings → Environments → New environment** で `release` を作成し、
+   *Required reviewers* に承認者（自分）を追加する
+   - 個人リポジトリで自分が承認する場合は *Prevent self-review* をオフにしておく
+3. (任意) テスト失敗時の挙動を見たい場合は
+   **Settings → Secrets and variables → Actions → Variables** に `FAIL_RELEASE_TEST=1` を設定する
+
+設定前にワークフローが失敗していた場合は、**Actions → tagpr → Run workflow**
+（`workflow_dispatch`）で手動実行するか、失敗した run を *Re-run jobs* する。
+
+## 試し方
+
+1. `main` に push する（または **Actions → tagpr → Run workflow**）と、リリース PR が作成される
+2. リリース PR の内容を確認してマージする
+   - バージョンを変えたい場合は PR 上で `VERSION` を書き換えてからマージする
+3. マージ後の run で
+   - `plan` ジョブがタグを打たずに plan JSON（`tag`, `commit_sha`, `base_tag` など）を出力する
+   - `test-release` ジョブが `commit_sha` をチェックアウトして `./test.sh` を実行する
+   - `apply` ジョブが *Waiting* になる
+4. run の画面で **Review deployments** → `release` にチェック → **Approve and deploy**
+5. `apply` ジョブがタグと GitHub Release を作成する
+   - **Reject** した場合はタグは作られない
+   - `FAIL_RELEASE_TEST=1` の場合は `test-release` が失敗し、`apply` はスキップされる
 
 ## 注意
 
